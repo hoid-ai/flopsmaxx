@@ -1,0 +1,28 @@
+#!/bin/sh
+set -eu
+dest=
+url=
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    -o) dest="$2"; shift ;;
+    --retry) shift ;;
+    https://github.com/hoid-ai/flopsmaxx/releases/*) url="$1" ;;
+    -fsSL) ;;
+    *) exit 2 ;;
+  esac
+  shift
+done
+[ -n "$dest" ] && [ -n "$url" ] || exit 2
+latest="$(cat "$TEST_RELEASE_DIR/VERSION")"
+case "$url" in
+  */releases/latest/download/*) tag="v$latest" ;;
+  */releases/download/v*/*)
+    release="${url%/*}"
+    tag="${release##*/}" ;;
+  *) exit 2 ;;
+esac
+folder="$TEST_RELEASE_DIR/$tag"
+if [ ! -d "$folder" ] && [ "$tag" = "v$latest" ]; then
+  folder="$TEST_RELEASE_DIR"
+fi
+cp "$folder/${url##*/}" "$dest"

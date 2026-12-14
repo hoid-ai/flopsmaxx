@@ -1,0 +1,71 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  UV_VERSION: "0.13.10"
+
+jobs:
+  tests:
+    # Blacksmith runners: GitHub-hosted jobs stop when the org's Actions spending limit is reached.
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        run: curl -LsSf "https://astral.sh/uv/${UV_VERSION}/install.sh" | sh
+      - name: Tests (client, installer, local end to end with no outside host)
+        run: ~/.local/bin/uv run --frozen pytest -q
+
+  engine:
+    # engine/ ships prebuilt binaries only: the pinned executables, the Dockerfile and the
+    # CUDA vendor manifest. No source or graph text, and every executable matches its pin.
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    steps:
+      - uses: actions/checkout@v4
+      - name: engine/ holds only the pinned binaries
+        run: python3 -I scripts/check_engine_dir.py
+
+  uv-path:
+    # The second install path: flopsmaxx straight from the repository through uv.
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        run: curl -LsSf "https://astral.sh/uv/${UV_VERSION}/install.sh" | sh
+      - name: Screens through uvx
+        run: |
+          set -u
+          uvx_bin="$HOME/.local/bin/uvx"
+          uvx() { "$uvx_bin" --from . "$@"; }
+          uvx flopsmaxx --help | grep -q "Usage: flopsmaxx"
+          code=0; uvx flopsmaxx --unknown 1 || code=$?; test "$code" = 2
+          code=0; HOME="$RUNNER_TEMP/h" uvx flopsmaxx || code=$?; test "$code" = 3
+      - name: Tests through uvx
+        run: ~/.local/bin/uvx --from . --with pytest pytest -q -p no:cacheprovider tests
+
+  bundle:
+    # The main install path: build the Linux bundle, install it with install.sh, run it.
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        run: curl -LsSf "https://astral.sh/uv/${UV_VERSION}/install.sh" | sh
+      - name: Build and install the linux-x64 bundle
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          release="$RUNNER_TEMP/release"
+          scripts/build_bundle.sh linux-x64 "$release"
+          (cd "$release" && sha256sum -- *.tar.gz > SHA256SUMS && uv version --short --project "$GITHUB_WORKSPACE" > VERSION)
+          home="$RUNNER_TEMP/home"; mkdir -p "$home"
+          shims="$RUNNER_TEMP/release-shims"; mkdir -p "$shims"
+          install -m 755 tests/fixtures/release-curl "$shims/curl"
+          env -i HOME="$home" PATH="$shims:/usr/bin:/bin" TEST_RELEASE_DIR="$release" bash install.sh
+          env -i HOME="$home" PATH=/usr/bin:/bin "$home/.local/bin/flopsmaxx" --help | grep -q "Usage: flopsmaxx"
+          code=0; env -i HOME="$home" PATH=/usr/bin:/bin "$home/.local/bin/flopsmaxx" || code=$?
+          test "$code" = 3

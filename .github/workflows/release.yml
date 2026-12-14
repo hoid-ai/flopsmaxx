@@ -1,0 +1,52 @@
+name: release
+
+# Push a tag vX.Y.Z (matching pyproject.toml) to publish five bundles, their
+# checksums, the VERSION file and install.sh as a GitHub Release.
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+
+env:
+  UV_VERSION: "0.13.10"
+
+jobs:
+  release:
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        run: curl -LsSf "https://astral.sh/uv/${UV_VERSION}/install.sh" | sh
+      - name: Check the tag matches the package version
+        run: |
+          version="$(~/.local/bin/uv version --short)"
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME != version $version"; exit 1; }
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Tests
+        run: ~/.local/bin/uv run --frozen pytest -q
+      - name: Build five bundles
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          out="$RUNNER_TEMP/release"
+          for platform in linux-x64 linux-arm64 linux-x64-musl darwin-arm64 darwin-x64; do
+            scripts/build_bundle.sh "$platform" "$out"
+          done
+          cp install.sh "$out/install.sh"
+          (cd "$out" && sha256sum -- *.tar.gz > SHA256SUMS && echo "$VERSION" > VERSION)
+      - name: Smoke-test the linux-x64 bundle through install.sh
+        run: |
+          home="$RUNNER_TEMP/home"; mkdir -p "$home"
+          shims="$RUNNER_TEMP/release-shims"; mkdir -p "$shims"
+          install -m 755 tests/fixtures/release-curl "$shims/curl"
+          env -i HOME="$home" PATH="$shims:/usr/bin:/bin" TEST_RELEASE_DIR="$RUNNER_TEMP/release" bash install.sh
+          env -i HOME="$home" PATH=/usr/bin:/bin "$home/.local/bin/flopsmaxx" --help | grep -q "Usage: flopsmaxx"
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/release"
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "flopsmaxx $VERSION" \
+            --notes "Install: curl -fsSL https://runhoid.com/flopsmaxx/install.sh | bash -s $VERSION" \
+            ./*.tar.gz SHA256SUMS VERSION install.sh

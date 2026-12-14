@@ -1,0 +1,18 @@
+{
+ "files": {
+  "opt/flopsmaxx/lib/libcublas.so.13": {
+   "bytes": 57594520,
+   "sha256": "c0c5a5f16b29c42f1b55b4d081f2ae685e602e3fcf37b7407049d7247036d023"
+  },
+  "opt/flopsmaxx/lib/libcublasLt.so.13": {
+   "bytes": 545528240,
+   "sha256": "d3b51f2253ba58f0a7f299b883bc6b4f3a27f81701c9ab15accb3bd770a91669"
+  },
+  "opt/flopsmaxx/lib/libcudart.so.13": {
+   "bytes": 798496,
+   "sha256": "7fb00519a24512bf677b59e87921e5c05aac8246ceb6a57435c0d9dfeef364f6"
+  }
+ },
+ "schema": "flopsmaxx.cuda-vendor.v1",
+ "source": "docker://nvidia/cuda@sha256:f58bd7a0701fae3a2160f22e1d451b77b349bd9ef83dad76f5529aa413c149a8"
+}

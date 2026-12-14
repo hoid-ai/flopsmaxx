@@ -1,0 +1,33 @@
+[build-system]
+requires = ["hatchling>=1.25,<2.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "flopsmaxx"
+version = "0.3.0"
+description = "Run Hoid-optimized models on your own Modal GPUs with one command"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "modal==1.6.4",
+    # cbor2 6.x ships no wheel for Intel Macs; 5.9 has a pure-Python wheel that installs anywhere.
+    "cbor2>=5.9,<6",
+]
+
+[project.scripts]
+flopsmaxx = "flopsmaxx.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0,<9.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/flopsmaxx"]
+
+# The prebuilt engine travels inside the package, so every install path has it.
+[tool.hatch.build.targets.wheel.force-include]
+"engine" = "flopsmaxx/engine"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

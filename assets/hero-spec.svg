@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 250" width="880" height="250" role="img" aria-labelledby="t d">
+  <title id="t">flopsmaxx</title>
+  <desc id="d">flopsmaxx. Fastest image generation in the world with Flux 3 Klein!</desc>
+  <style>
+    text { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; }
+    .w { fill: #edecec; font-size: 58px; font-weight: 700; letter-spacing: -1.5px; }
+    .a { fill: #e57f45; }
+    .h { fill: #d7cfba; font-size: 28px; font-weight: 700; }
+  </style>
+  <rect x="1" y="1" width="878" height="248" rx="12" fill="#0c0b03" stroke="#3d3625" stroke-width="2"/>
+  <g stroke="#1c1a10" stroke-width="1">
+    <path d="M0 60h880M0 120h880M0 180h880M110 0v250M220 0v250M330 0v250M440 0v250M550 0v250M660 0v250M770 0v250"/>
+  </g>
+  <text class="w" x="40" y="104"><tspan class="a">&gt;</tspan> flopsmaxx<tspan class="a">_</tspan></text>
+  <text class="h" x="42" y="164">Fastest image generation in the world</text>
+  <text class="h a" x="42" y="204">with Flux 3 Klein!</text>
+</svg>
